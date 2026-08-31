@@ -1,0 +1,60 @@
+version: "3.8"
+
+services:
+  meixiaocong:
+    # ============================================================
+    # 煤小聪 (MeixiaoCong) - 煤矿智能知识专家系统
+    # 基于 MaxKB 构建的企业级智能体知识库平台
+    # 部署文档: 部署说明.md
+    # ============================================================
+    image: meixiaocong:latest
+    container_name: meixiaocong
+    restart: unless-stopped
+    ports:
+      # 格式: "主机端口:容器端口"
+      # 容器内部固定 8080，修改左边可更改外部访问端口
+      - "3000:8080"
+    volumes:
+      # 持久化数据（数据库、日志、上传文件等）
+      - meixiaocong-data:/opt/maxkb
+    extra_hosts:
+      # 让容器内部能用 host.docker.internal 访问宿主机服务（如 Ollama）
+      - "host.docker.internal:host-gateway"
+    environment:
+      # ---- 数据库配置（使用内置 PostgreSQL，无需修改） ----
+      - MAXKB_DB_NAME=maxkb
+      - MAXKB_DB_HOST=127.0.0.1
+      - MAXKB_DB_PORT=5432
+      - MAXKB_DB_USER=root
+      - MAXKB_DB_PASSWORD=Password123@postgres
+      - MAXKB_DB_MAX_OVERFLOW=80
+
+      # ---- Redis 配置（使用内置 Redis，无需修改） ----
+      - MAXKB_REDIS_HOST=127.0.0.1
+      - MAXKB_REDIS_PORT=6379
+      - MAXKB_REDIS_DB=0
+      - MAXKB_REDIS_PASSWORD=Password123@redis
+
+      # ---- 日志配置 ----
+      - MAXKB_LOG_LEVEL=INFO
+      - MAXKB_DEBUG=False
+
+      # ---- 管理员路径（首次部署后建议修改） ----
+      - MAXKB_ADMIN_PATH=/admin
+
+    networks:
+      - meixiaocong-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/admin/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+
+networks:
+  meixiaocong-network:
+    driver: bridge
+
+volumes:
+  meixiaocong-data:
+    driver: local
